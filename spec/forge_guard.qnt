@@ -12,8 +12,9 @@ module forge_guard {
 
   // The draft: its file and its buffer
   var draft: Draft
-  // The version that the draft's text started from, a ghost that the package cannot see
+  // The versions that the text of the draft's buffer and of its file started from, ghosts that the package cannot see
   var startedFrom: int
+  var fileFrom: int
   // What forge-guard compares against: the base in the buffer, and the one kept in `forge-guard-directory'
   var bufferBase: int
   var savedBase: int
@@ -28,13 +29,14 @@ module forge_guard {
     nextVersion' = 1,
     draft' = { saved: false, alive: false },
     startedFrom' = NONE,
+    fileFrom' = NONE,
     bufferBase' = NONE,
     savedBase' = NONE,
     lostUpdate' = false,
   }
 
   action unchangedDraft = all {
-    draft' = draft, startedFrom' = startedFrom, bufferBase' = bufferBase, savedBase' = savedBase,
+    draft' = draft, startedFrom' = startedFrom, fileFrom' = fileFrom, bufferBase' = bufferBase, savedBase' = savedBase,
   }
 
   // Someone edits the post in the browser
@@ -54,13 +56,15 @@ module forge_guard {
     lostUpdate' = lostUpdate,
   }
 
-  // C-c C-e on a post without a draft, or discarding one: a new draft of what the database has
+  // C-c C-e on a post without a draft, or discarding one: a new draft of what the database has, whose file and kept
+  // base keep the old draft's until it is saved
   action startFresh = all {
     not(draft.alive),
-    draft' = { saved: false, alive: true },
+    draft' = draft.with("alive", true),
     startedFrom' = db,
+    fileFrom' = fileFrom,
     bufferBase' = db,
-    savedBase' = db,
+    savedBase' = savedBase,
     upstream' = upstream, db' = db, nextVersion' = nextVersion,
     lostUpdate' = lostUpdate,
   }
@@ -70,7 +74,8 @@ module forge_guard {
     not(draft.alive),
     draft.saved,
     draft' = { saved: true, alive: true },
-    startedFrom' = startedFrom,
+    startedFrom' = fileFrom,
+    fileFrom' = fileFrom,
     bufferBase' = if (savedBase != NONE) savedBase else db,
     savedBase' = savedBase,
     upstream' = upstream, db' = db, nextVersion' = nextVersion,
@@ -80,7 +85,7 @@ module forge_guard {
   action save = all {
     draft.alive,
     draft' = draft.with("saved", true),
-    startedFrom' = startedFrom, bufferBase' = bufferBase, savedBase' = savedBase,
+    startedFrom' = startedFrom, fileFrom' = startedFrom, bufferBase' = bufferBase, savedBase' = bufferBase,
     upstream' = upstream, db' = db, nextVersion' = nextVersion,
     lostUpdate' = lostUpdate,
   }
@@ -90,7 +95,8 @@ module forge_guard {
     draft.alive,
     draft' = draft.with("alive", false),
     bufferBase' = NONE,
-    startedFrom' = if (draft.saved) startedFrom else NONE,
+    startedFrom' = NONE,
+    fileFrom' = fileFrom,
     // The buffer of a draft that was never saved goes with its kept base
     savedBase' = if (draft.saved) savedBase else NONE,
     upstream' = upstream, db' = db, nextVersion' = nextVersion,
@@ -101,7 +107,7 @@ module forge_guard {
   action merge = all {
     draft.alive,
     startedFrom' = upstream,
-    draft' = draft, bufferBase' = bufferBase, savedBase' = savedBase,
+    draft' = draft, fileFrom' = fileFrom, bufferBase' = bufferBase, savedBase' = savedBase,
     upstream' = upstream, db' = db, nextVersion' = nextVersion,
     lostUpdate' = lostUpdate,
   }
@@ -112,7 +118,7 @@ module forge_guard {
     nextVersion' = nextVersion + 1,
     db' = db,
     draft' = { saved: false, alive: false },
-    startedFrom' = NONE, bufferBase' = NONE, savedBase' = NONE,
+    startedFrom' = NONE, fileFrom' = NONE, bufferBase' = NONE, savedBase' = NONE,
     lostUpdate' = (lostUpdate or (not(confirmed) and upstream != startedFrom)),
   }
 

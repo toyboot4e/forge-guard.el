@@ -94,4 +94,41 @@
                       (if answer 'sent 'declined)))
           (should asked))))))
 
+(ert-deftest forge-guard-test-unsaved-discard-keeps-the-base ()
+  "A draft discarded for a new one but left unsaved keeps the old text in its file, and the text that started from."
+  (let ((forge-guard-directory (make-temp-file "forge-guard" t))
+        (draft (make-temp-file "forge-guard-draft"))
+        (post (make-instance 'forge-issue :title "T" :body "body"))
+        (was forge-guard-mode))
+    (delete-file draft)
+    (unwind-protect
+        (progn
+          (forge-guard-mode 1)
+          (with-current-buffer (forge-guard-test--edit post draft)
+            (goto-char (point-max))
+            (insert "\nmy edit")
+            (let ((inhibit-message t)) (save-buffer))
+            (kill-buffer))
+          (oset post body "body\nchanged upstream")
+          (let ((forge-guard-test--answer ?d))
+            (with-current-buffer (forge-guard-test--edit post draft)
+              (set-buffer-modified-p nil)
+              (kill-buffer)))
+          (let ((forge-guard-test--answer ?r))
+            (with-current-buffer (forge-guard-test--edit post draft)
+              (should (equal forge-guard--edit-base '("T" . "body")))
+              (set-buffer-modified-p nil)
+              (kill-buffer))))
+      (forge-guard-mode (if was 1 -1)))))
+
+(ert-deftest forge-guard-test-diff-labels ()
+  "The upstream change shows as a diff under its own labels, whichever diff runs, and reverting it does not fail."
+  (cl-letf (((symbol-function 'display-buffer) #'ignore))
+    (let ((diff-use-labels t))
+      (forge-guard--show-upstream-change '("T" . "body") '("T" . "body\nchanged upstream")))
+    (with-current-buffer "*Forge upstream change*"
+      (should (string-search "+++ upstream" (buffer-string)))
+      (revert-buffer t t)
+      (kill-buffer))))
+
 ;;; forge-guard-test.el ends here

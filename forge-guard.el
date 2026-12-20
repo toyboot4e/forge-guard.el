@@ -55,7 +55,7 @@
 (defun forge-guard--record-edit-base ()
   "Record the text that the edit starts from, or that a resumed draft started from.
 A new draft starts from the post as Forge knows it, which may be newer than what a resumed draft started from, so that
-text is kept in `forge-guard-directory'."
+text is kept in `forge-guard-directory' along with the saved draft."
   (when (eq forge--submit-post-function #'forge--submit-edit-post)
     (let ((post forge--buffer-post-object)
           (file (forge-guard--base-file)))
@@ -63,16 +63,22 @@ text is kept in `forge-guard-directory'."
        ((or (equal (buffer-substring-no-properties (point-min) (point-max)) (forge-guard--fresh-text post))
             (not (or forge-guard--edit-base (file-readable-p file))))
         (setq forge-guard--edit-base
-              (forge-guard--post-text (and (forge--childp post 'forge-topic) (oref post title)) (oref post body)))
-        (make-directory forge-guard-directory t)
-        (let ((base forge-guard--edit-base))
-          (with-temp-file file
-            (prin1 base (current-buffer)))))
+              (forge-guard--post-text (and (forge--childp post 'forge-topic) (oref post title)) (oref post body))))
        ((file-readable-p file)
         (setq forge-guard--edit-base (with-temp-buffer
                                        (insert-file-contents file)
                                        (read (current-buffer))))))
+      ;; A draft that is discarded for a new one but left unsaved keeps the old text, whose base must stay too
+      (add-hook 'after-save-hook #'forge-guard--save-edit-base nil t)
       (add-hook 'kill-buffer-hook #'forge-guard--forget-edit-base nil t))))
+
+(defun forge-guard--save-edit-base ()
+  "Keep the text that the draft started from in `forge-guard-directory', as the draft is saved."
+  (let ((base forge-guard--edit-base)
+        (file (forge-guard--base-file)))
+    (make-directory forge-guard-directory t)
+    (with-temp-file file
+      (prin1 base (current-buffer)))))
 
 (defun forge-guard--forget-edit-base ()
   "Delete the text that the draft started from once the draft is gone, after a submit or a discard."
@@ -95,8 +101,12 @@ text is kept in `forge-guard-directory'."
         (progn
           (with-current-buffer old (insert (forge-guard--post-text-string base)))
           (with-current-buffer new (insert (forge-guard--post-text-string upstream)))
-          (with-current-buffer (diff-no-select old new '("-u" "-L" "edit-began" "-L" "upstream") t
-                                               (get-buffer-create "*Forge upstream change*"))
+          ;; GNU diff would get diff's labels of the buffers on top of these, and refuse them
+          (with-current-buffer (let ((diff-use-labels nil))
+                                 (diff-no-select old new '("-u" "-L" "edit-began" "-L" "upstream") t
+                                                 (get-buffer-create "*Forge upstream change*")))
+            ;; Reverting would diff the buffers again, which are gone
+            (setq-local revert-buffer-function #'ignore)
             (setq header-line-format
                   " Changed upstream since the edit began.  y overwrites it, and any other key keeps the draft")
             (display-buffer (current-buffer))))
