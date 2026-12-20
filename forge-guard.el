@@ -54,7 +54,11 @@
         (progn
           (with-current-buffer old (insert (forge-guard--post-text-string base)))
           (with-current-buffer new (insert (forge-guard--post-text-string upstream)))
-          (display-buffer (diff-no-select old new "-u" t (get-buffer-create "*Forge upstream change*"))))
+          (with-current-buffer (diff-no-select old new '("-u" "-L" "edit-began" "-L" "upstream") t
+                                               (get-buffer-create "*Forge upstream change*"))
+            (setq header-line-format
+                  " Changed upstream since the edit began: y overwrites it, any other key keeps the draft")
+            (display-buffer (current-buffer))))
       (kill-buffer old)
       (kill-buffer new))))
 
@@ -70,7 +74,7 @@
         (unless (memq (read-key "This post changed upstream since the edit began.  Overwrite it? (y/N) ")
                       '(?y ?Y))
           (setq forge-guard--edit-base upstream)
-          (user-error "Not sent: merge the upstream change into the draft, then submit again"))))))
+          (user-error "Not sent: merge the upstream change into the draft, or submit again to overwrite it"))))))
 
 ;;;###autoload
 (define-minor-mode forge-guard-mode
