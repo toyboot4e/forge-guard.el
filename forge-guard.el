@@ -10,11 +10,11 @@
 ;;; Commentary:
 
 ;; Forge sends an edited issue, pull request or comment as is, so it overwrites any change made upstream since the last
-;; pull, such as one made in the browser (magit/forge#146: GitHub can't refuse a stale write).
+;; pull, such as one made in the browser (magit/forge#146), as GitHub can't refuse a stale write.
 ;;
 ;; With `forge-guard-mode', submitting an edit on GitHub first fetches the post again.  If its title or body differs
-;; from what the edit started from, the upstream change shows as a diff, and Forge asks before overwriting it: only y
-;; does, any other key declines and keeps the draft, to merge the change into and submit again, which asks again.  A
+;; from what the edit started from, the upstream change shows as a diff, and Forge asks before overwriting it.  Only y
+;; does, and any other key declines and keeps the draft, to merge the change into and submit again, which asks again.  A
 ;; change made between that fetch and the write is still lost.  A resumed draft, even after a restart, compares against
 ;; the text it started from, which `forge-guard-directory' keeps.
 
@@ -54,8 +54,8 @@
 
 (defun forge-guard--record-edit-base ()
   "Record the text that the edit starts from, or that a resumed draft started from.
-A new draft starts from the post as Forge knows it, which may be newer than what a resumed draft started from: that text
-is kept in `forge-guard-directory'."
+A new draft starts from the post as Forge knows it, which may be newer than what a resumed draft started from, so that
+text is kept in `forge-guard-directory'."
   (when (eq forge--submit-post-function #'forge--submit-edit-post)
     (let ((post forge--buffer-post-object)
           (file (forge-guard--base-file)))
@@ -98,13 +98,13 @@ is kept in `forge-guard-directory'."
           (with-current-buffer (diff-no-select old new '("-u" "-L" "edit-began" "-L" "upstream") t
                                                (get-buffer-create "*Forge upstream change*"))
             (setq header-line-format
-                  " Changed upstream since the edit began: y overwrites it, any other key keeps the draft")
+                  " Changed upstream since the edit began.  y overwrites it, and any other key keeps the draft")
             (display-buffer (current-buffer))))
       (kill-buffer old)
       (kill-buffer new))))
 
 (defun forge-guard--overwrite-p ()
-  "Ask whether to overwrite the upstream change: only y does, any other key declines.
+  "Ask whether to overwrite the upstream change.  Only y does, and any other key declines.
 Keys typed while the post was fetched are dropped, and the question waits in the minibuffer, where messages don't
 replace it."
   (discard-input)
@@ -128,7 +128,7 @@ replace it."
       (unless (equal upstream forge-guard--edit-base)
         (forge-guard--show-upstream-change forge-guard--edit-base upstream)
         (unless (forge-guard--overwrite-p)
-          (user-error "Not sent: merge the upstream change into the draft, then submit again and answer y"))))))
+          (user-error "Not sent.  Merge the upstream change into the draft, then submit again and answer y"))))))
 
 ;;;###autoload
 (define-minor-mode forge-guard-mode

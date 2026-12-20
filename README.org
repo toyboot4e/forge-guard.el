@@ -4,7 +4,7 @@ Ask before an edit sent from [[https://github.com/magit/forge][Forge]] overwrite
 began, such as one made in the browser ([[https://github.com/magit/forge/issues/146][magit/forge#146]]).
 
 Submitting an edit of an issue, a pull request or a comment on GitHub first fetches the post again.  If its title or
-body changed upstream, the change shows as a diff, and only =y= overwrites it; any other key keeps the draft, to merge
+body changed upstream, the change shows as a diff, and only =y= overwrites it.  Any other key keeps the draft, to merge
 the change into.  Each submit asks again until =y=.
 
 #+html: <img width="1119" height="593" alt="The upstream change as a diff, the draft, and the question" src="https://github.com/user-attachments/assets/12109355-2b2f-4b7a-b79e-8c96b9ff5005" />
@@ -18,12 +18,12 @@ the change into.  Each submit asks again until =y=.
   :config (forge-guard-mode))
 #+end_src
 
-=:vc= needs Emacs 30; on Emacs 29, run =M-x package-vc-install= with the URL instead.
+=:vc= needs Emacs 30.  On Emacs 29, run =M-x package-vc-install= with the URL instead.
 
 ** Try it
 
 It needs a clone of a GitHub repository that Forge tracks, with Forge's token set up, and an issue that you can edit. In
-a terminal, in the clone, without touching your configuration:
+a terminal, in the clone, without touching your configuration, run
 
 #+begin_src sh
 emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
@@ -34,4 +34,4 @@ emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
 #+end_src
 
 Open the issue in Forge and start editing its body.  Meanwhile, edit the same body on GitHub in the browser.  Submit the
-edit with =C-c C-c=: the upstream change shows as a diff, and Forge asks before overwriting it.
+edit with =C-c C-c=, and the upstream change shows as a diff, and Forge asks before overwriting it.
