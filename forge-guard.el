@@ -103,8 +103,8 @@ text is kept in `forge-guard-directory'."
       (kill-buffer old)
       (kill-buffer new))))
 
-(defun forge-guard--overwrite-p ()
-  "Ask whether to overwrite the upstream change.  Only y does, and any other key declines.
+(defun forge-guard--y-p (prompt)
+  "Ask PROMPT, to which only y says yes, and any other key no.
 Keys typed while the post was fetched are dropped, and the question waits in the minibuffer, where messages don't
 replace it."
   (discard-input)
@@ -114,9 +114,16 @@ replace it."
     (keymap-set map "Y" yes)
     (define-key map [t] #'exit-minibuffer)
     (condition-case nil
-        (equal (read-from-minibuffer "This post changed upstream since the edit began.  Overwrite it? (y/N) " nil map)
-               "y")
+        (equal (read-from-minibuffer prompt nil map) "y")
       (quit nil))))
+
+(defun forge-guard--overwrite-p ()
+  "Ask whether to overwrite the upstream change."
+  (forge-guard--y-p "This post changed upstream since the edit began.  Overwrite it? (y/N) "))
+
+(defun forge-guard--send-unchecked-p (reason)
+  "Ask whether to send the edit unchecked, as fetching the post failed for REASON."
+  (forge-guard--y-p (format "Could not fetch the post to check it (%s).  Send anyway? (y/N) " reason)))
 
 (defun forge-guard--check-upstream (repo post)
   "Before REPO gets the edit of POST, ask whether to overwrite a change made upstream since the edit began."
@@ -124,8 +131,12 @@ replace it."
              (forge-github-repository-p repo)
              (seq-some (lambda (class) (object-of-class-p post class))
                        '(forge-issue forge-pullreq forge-issue-post forge-pullreq-post)))
-    (let ((upstream (forge-guard--upstream-text post)))
-      (unless (equal upstream forge-guard--edit-base)
+    (let ((upstream (condition-case err
+                        (forge-guard--upstream-text post)
+                      (error (if (forge-guard--send-unchecked-p (error-message-string err))
+                                 'unchecked
+                               (user-error "Not sent, as the post could not be checked"))))))
+      (unless (or (eq upstream 'unchecked) (equal upstream forge-guard--edit-base))
         (forge-guard--show-upstream-change forge-guard--edit-base upstream)
         (unless (forge-guard--overwrite-p)
           (user-error "Not sent.  Merge the upstream change into the draft, then submit again and answer y"))))))

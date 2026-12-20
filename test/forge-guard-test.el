@@ -79,4 +79,19 @@
           (should-not (directory-files forge-guard-directory nil "\\`[^.]")))
       (forge-guard-mode (if was 1 -1)))))
 
+(ert-deftest forge-guard-test-fetch-fails ()
+  "When the post cannot be fetched, the guard asks whether to send without the check, rather than failing."
+  (with-temp-buffer
+    (setq forge-guard--edit-base (cons "T" "body"))
+    (dolist (answer '(nil t))
+      (let (asked)
+        (cl-letf (((symbol-function 'forge-github-repository-p) #'always)
+                  ((symbol-function 'forge-guard--upstream-text) (lambda (_) (error "Not Found")))
+                  ((symbol-function 'forge-guard--send-unchecked-p) (lambda (_) (setq asked t) answer)))
+          (should (eq (condition-case nil
+                          (progn (forge-guard--check-upstream nil (make-instance 'forge-issue)) 'sent)
+                        (user-error 'declined))
+                      (if answer 'sent 'declined)))
+          (should asked))))))
+
 ;;; forge-guard-test.el ends here
