@@ -7,6 +7,8 @@ Submitting an edit of an issue, a pull request or a comment on GitHub first fetc
 body changed upstream, the change shows as a diff, and only =y= overwrites it; any other key keeps the draft, to merge
 the change into.  Each submit asks again until =y=.
 
+#+html: <img width="1119" height="593" alt="The upstream change as a diff, the draft, and the question" src="https://github.com/user-attachments/assets/5dc39fff-f18a-405b-934a-e0b0bacbf22b" />
+
 ** Install
 
 #+begin_src emacs-lisp
