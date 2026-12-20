@@ -21,14 +21,14 @@ the change into and submit again.
 ** Try it
 
 It needs a clone of a GitHub repository that Forge tracks, with Forge's token set up, and an issue that you can edit. In
-a terminal, without touching your configuration:
+a terminal, in the clone, without touching your configuration:
 
 #+begin_src sh
 emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
   (package-vc-install "https://github.com/toyboot4e/forge-guard.el")
   (require (quote forge))
   (forge-guard-mode)
-  (magit-status "/path/to/clone"))'
+  (magit-status))'
 #+end_src
 
 Open the issue in Forge and start editing its body.  Meanwhile, edit the same body on GitHub in the browser.  Submit the
