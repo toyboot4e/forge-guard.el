@@ -5,7 +5,7 @@ began, such as one made in the browser ([[https://github.com/magit/forge/issues/
 
 Submitting an edit of an issue, a pull request or a comment on GitHub first fetches the post again.  If its title or
 body changed upstream, the change shows as a diff, and only =y= overwrites it; any other key keeps the draft, to merge
-the change into and submit again.
+the change into.  Each submit asks again until =y=.
 
 ** Install
 

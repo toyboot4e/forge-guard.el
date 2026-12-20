@@ -14,8 +14,8 @@
 ;;
 ;; With `forge-guard-mode', submitting an edit on GitHub first fetches the post again.  If its title or body differs
 ;; from what the edit started from, the upstream change shows as a diff, and Forge asks before overwriting it: only y
-;; does, any other key declines and keeps the draft, to merge the change into and submit again.  A change made between
-;; that fetch and the write is still lost, and so is one pulled before resuming a draft.
+;; does, any other key declines and keeps the draft, to merge the change into and submit again, which asks again.  A
+;; change made between that fetch and the write is still lost, and so is one pulled before resuming a draft.
 
 ;;; Code:
 
@@ -87,8 +87,7 @@ replace it."
       (unless (equal upstream forge-guard--edit-base)
         (forge-guard--show-upstream-change forge-guard--edit-base upstream)
         (unless (forge-guard--overwrite-p)
-          (setq forge-guard--edit-base upstream)
-          (user-error "Not sent: merge the upstream change into the draft, or submit again to overwrite it"))))))
+          (user-error "Not sent: merge the upstream change into the draft, then submit again and answer y"))))))
 
 ;;;###autoload
 (define-minor-mode forge-guard-mode
