@@ -15,13 +15,22 @@
 ;; With `forge-guard-mode', submitting an edit on GitHub first fetches the post again.  If its title or body differs
 ;; from what the edit started from, the upstream change shows as a diff, and Forge asks before overwriting it: only y
 ;; does, any other key declines and keeps the draft, to merge the change into and submit again, which asks again.  A
-;; change made between that fetch and the write is still lost, and so is one pulled before resuming a draft.
+;; change made between that fetch and the write is still lost.  A resumed draft, even after a restart, compares against
+;; the text it started from, which `forge-guard-directory' keeps.
 
 ;;; Code:
 
 (require 'forge)
 (require 'forge-post)
 (require 'diff)
+
+(defgroup forge-guard nil
+  "Keep Forge edits from overwriting upstream changes."
+  :group 'forge)
+
+(defcustom forge-guard-directory (locate-user-emacs-file "forge-guard/")
+  "Where the text that each draft of an edit started from is kept, for when the draft is resumed."
+  :type 'directory)
 
 (defvar-local forge-guard--edit-base nil
   "Title and body of the post being edited, as they were when the edit began.")
@@ -33,12 +42,44 @@
 (defun forge-guard--post-text-string (text)
   (concat (and (car text) (concat "# " (car text) "\n\n")) (cdr text) "\n"))
 
+(defun forge-guard--base-file ()
+  "The file that keeps the text that the draft in the current buffer started from."
+  (expand-file-name (sha1 buffer-file-name) forge-guard-directory))
+
+(defun forge-guard--fresh-text (post)
+  "The text that Forge puts in a new draft of an edit of POST."
+  (if (forge--childp post 'forge-topic)
+      (concat "# " (oref post title) "\n\n" (oref post body))
+    (oref post body)))
+
 (defun forge-guard--record-edit-base ()
+  "Record the text that the edit starts from, or that a resumed draft started from.
+A new draft starts from the post as Forge knows it, which may be newer than what a resumed draft started from: that text
+is kept in `forge-guard-directory'."
   (when (eq forge--submit-post-function #'forge--submit-edit-post)
-    (let ((post forge--buffer-post-object))
-      (setq forge-guard--edit-base
-            (forge-guard--post-text (and (forge--childp post 'forge-topic) (oref post title))
-                                    (oref post body))))))
+    (let ((post forge--buffer-post-object)
+          (file (forge-guard--base-file)))
+      (cond
+       ((or (equal (buffer-substring-no-properties (point-min) (point-max)) (forge-guard--fresh-text post))
+            (not (or forge-guard--edit-base (file-readable-p file))))
+        (setq forge-guard--edit-base
+              (forge-guard--post-text (and (forge--childp post 'forge-topic) (oref post title)) (oref post body)))
+        (make-directory forge-guard-directory t)
+        (let ((base forge-guard--edit-base))
+          (with-temp-file file
+            (prin1 base (current-buffer)))))
+       ((file-readable-p file)
+        (setq forge-guard--edit-base (with-temp-buffer
+                                       (insert-file-contents file)
+                                       (read (current-buffer))))))
+      (add-hook 'kill-buffer-hook #'forge-guard--forget-edit-base nil t))))
+
+(defun forge-guard--forget-edit-base ()
+  "Delete the text that the draft started from once the draft is gone, after a submit or a discard."
+  (when (and buffer-file-name (not (file-exists-p buffer-file-name)))
+    (let ((file (forge-guard--base-file)))
+      (when (file-exists-p file)
+        (delete-file file)))))
 
 (defun forge-guard--upstream-text (post)
   (let ((topic-p (forge--childp post 'forge-topic)))
