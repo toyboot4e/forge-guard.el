@@ -21,6 +21,7 @@
             packages = [
               pkgs.hk
               pkgs.pkl
+              pkgs.quint
             ];
             HK_EMACS = "${emacs}/bin/emacs";
             shellHook = ''

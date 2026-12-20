@@ -7,6 +7,10 @@ Submitting an edit of an issue, a pull request or a comment on GitHub first fetc
 body changed upstream, the change shows as a diff, and only =y= overwrites it.  Any other key keeps the draft, to merge
 the change into.  Each submit asks again until =y=.
 
+[[./spec/forge_guard.qnt][spec/forge_guard.qnt]] models editing a post while it changes upstream, with pulls, resumed
+drafts and restarts, for [[https://quint-lang.org][Quint]] to check that no submit overwrites a version of the post that
+the user had not seen without their =y=.
+
 #+html: <img width="1119" height="593" alt="The upstream change as a diff, the draft, and the question" src="https://github.com/user-attachments/assets/12109355-2b2f-4b7a-b79e-8c96b9ff5005" />
 
 ** Install

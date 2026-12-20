@@ -24,6 +24,11 @@ local checks = new Mapping<String, Step> {
       done
       """#
   }
+  // The model of the protocol keeps its invariant in every run that Quint simulates
+  ["quint"] {
+    glob = "spec/*.qnt"
+    check = "quint run --main=forge_guard --invariant=noLostUpdate --max-samples=20000 --max-steps=15 {{ files }}"
+  }
   // All the tests, whichever file changed, on the sources, as the byte code may be older
   ["ert"] {
     glob = List("*.el", "test/*.el")
