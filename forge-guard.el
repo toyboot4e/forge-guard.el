@@ -62,6 +62,21 @@
       (kill-buffer old)
       (kill-buffer new))))
 
+(defun forge-guard--overwrite-p ()
+  "Ask whether to overwrite the upstream change: only y does, any other key declines.
+Keys typed while the post was fetched are dropped, and the question waits in the minibuffer, where messages don't
+replace it."
+  (discard-input)
+  (let ((map (make-sparse-keymap))
+        (yes (lambda () (interactive) (insert "y") (exit-minibuffer))))
+    (keymap-set map "y" yes)
+    (keymap-set map "Y" yes)
+    (define-key map [t] #'exit-minibuffer)
+    (condition-case nil
+        (equal (read-from-minibuffer "This post changed upstream since the edit began.  Overwrite it? (y/N) " nil map)
+               "y")
+      (quit nil))))
+
 (defun forge-guard--check-upstream (repo post)
   "Before REPO gets the edit of POST, ask whether to overwrite a change made upstream since the edit began."
   (when (and forge-guard--edit-base
@@ -71,8 +86,7 @@
     (let ((upstream (forge-guard--upstream-text post)))
       (unless (equal upstream forge-guard--edit-base)
         (forge-guard--show-upstream-change forge-guard--edit-base upstream)
-        (unless (memq (read-key "This post changed upstream since the edit began.  Overwrite it? (y/N) ")
-                      '(?y ?Y))
+        (unless (forge-guard--overwrite-p)
           (setq forge-guard--edit-base upstream)
           (user-error "Not sent: merge the upstream change into the draft, or submit again to overwrite it"))))))
 
