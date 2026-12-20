@@ -1,1 +1,35 @@
 * forge-guard.el
+
+Ask before an edit sent from [[https://github.com/magit/forge][Forge]] overwrites a change made upstream since the edit
+began, such as one made in the browser ([[https://github.com/magit/forge/issues/146][magit/forge#146]]).
+
+Submitting an edit of an issue, a pull request or a comment on GitHub first fetches the post again.  If its title or
+body changed upstream, the change shows as a diff, and only =y= overwrites it; any other key keeps the draft, to merge
+the change into and submit again.
+
+** Install
+
+#+begin_src emacs-lisp
+(use-package forge-guard
+  :vc (:url "https://github.com/toyboot4e/forge-guard.el")
+  :after forge
+  :config (forge-guard-mode))
+#+end_src
+
+=:vc= needs Emacs 30; on Emacs 29, run =M-x package-vc-install= with the URL instead.
+
+** Try it
+
+It needs a clone of a GitHub repository that Forge tracks, with Forge's token set up, and an issue that you can edit. In
+a terminal, without touching your configuration:
+
+#+begin_src sh
+emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
+  (package-vc-install "https://github.com/toyboot4e/forge-guard.el")
+  (require (quote forge))
+  (forge-guard-mode)
+  (magit-status "/path/to/clone"))'
+#+end_src
+
+Open the issue in Forge and start editing its body.  Meanwhile, edit the same body on GitHub in the browser.  Submit the
+edit with =C-c C-c=: the upstream change shows as a diff, and Forge asks before overwriting it.
